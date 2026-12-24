@@ -700,16 +700,18 @@ function vrMenuTick(P){
    const origin=rightNode.getWorldPosition(V()),dir=V(0,0,-1).applyQuaternion(rightNode.getWorldQuaternion(new T.Quaternion())).normalize();
    vr.menuGroup.updateMatrixWorld(true);
    vr.menuRay.set(origin,dir);const hits=vr.menuRay.intersectObject(vr.menuPanel,false);let pick=-1;
-   const uv=hits[0].uv,px=uv.x*vr.menuCanvas.width,py=(1-uv.y)*vr.menuCanvas.height;
-   const closeHit=px>=vr.menuCanvas.width-82&&px<=vr.menuCanvas.width&&py>=0&&py<=72;
+   if(hits.length){
+    const uv=hits[0].uv,px=uv.x*vr.menuCanvas.width,py=(1-uv.y)*vr.menuCanvas.height;
+    const closeHit=px>=vr.menuCanvas.width-82&&px<=vr.menuCanvas.width&&py>=0&&py<=72;
     pick=closeHit?-2:vr.menuRects.findIndex(r=>px>=r.x*(vr.menuCanvas.width/vr.menuW)&&px<=(r.x+r.w)*(vr.menuCanvas.width/vr.menuW)&&py>=(r.y-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW)&&py<=(r.y+r.h-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW));
-   vr.menuPointer.position.copy(hits[0].point).addScaledVector(dir,.018);
-  }else vr.menuPointer.position.copy(origin).addScaledVector(dir,.4);
-  vr.menuPointer.visible=true;
-  if(pick!==vr.menuHover){vr.menuHover=pick;vrMenuDraw()}
-  if((right&&(right.trig||right.pinch))&&!vr.menuClick&&pick===-2)vrMenuSetOpen(false);else if((right&&(right.trig||right.pinch))&&!vr.menuClick&&pick>=0)vrMenuAction(pick);
-  vr.menuClick=!!(right.trig||right.pinch);
- }else{vr.menuPointer.visible=false}
+    vr.menuPointer.position.copy(hits[0].point).addScaledVector(dir,.018);
+   }else{vr.menuPointer.position.copy(origin).addScaledVector(dir,.4);}
+   vr.menuPointer.visible=true;
+   if(pick!==vr.menuHover){vr.menuHover=pick;vrMenuDraw()}
+   const selectDown=!!(right&&(right.trig||right.pinch));
+   if(selectDown&&!vr.menuClick&&pick===-2)vrMenuSetOpen(false);else if(selectDown&&!vr.menuClick&&pick>=0)vrMenuAction(pick);
+   vr.menuClick=selectDown;
+  }
  return true;
 }
 function vrInit(){for(let i=0;i<2;i++){vr.ctl[i]=ren.xr.getController(i);vr.grp[i]=ren.xr.getControllerGrip(i);vr.hnd[i]=ren.xr.getHand(i);rig.add(vr.ctl[i],vr.grp[i],vr.hnd[i])}
