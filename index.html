@@ -603,8 +603,8 @@ function pouchPos(){const y=pl.yaw,Rt=V(Math.cos(y),0,-Math.sin(y)),F=V(-Math.si
 function vrMenuBuild(){
  const root=$('#menu'),card=$('#menu .card');vr.menuItems=[];
  if(!card)return;
- const previousDisplay=root.style.display,previousVisibility=root.style.visibility;
- root.style.display='flex';root.style.visibility='hidden';
+ const previousDisplay=root.style.display,previousVisibility=root.style.visibility,previousOpacity=root.style.opacity;
+ root.style.display='flex';root.style.visibility='visible';root.style.opacity='0';
  const controls=[...card.querySelectorAll('button,input,select')].filter(el=>{
   const st=getComputedStyle(el),r=el.getBoundingClientRect();
   return st.display!=='none'&&st.visibility!=='hidden'&&r.width>0&&r.height>0&&!el.disabled;
@@ -617,7 +617,7 @@ function vrMenuBuild(){
   else label=el.placeholder||el.getAttribute('aria-label')||el.id||'Input';
   if(label)vr.menuItems.push({el,label:label.replace(/\s+/g,' ').trim(),type:el.type||el.tagName.toLowerCase()});
  });
- root.style.display=previousDisplay;root.style.visibility=previousVisibility;
+ root.style.display=previousDisplay;root.style.visibility=previousVisibility;root.style.opacity=previousOpacity;
 }
 function vrMenuDraw(){
  const c=vr.menuCanvas,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const W=c.width;
