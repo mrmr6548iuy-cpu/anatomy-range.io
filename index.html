@@ -606,8 +606,8 @@ function vrMenuBuild(){
  const old={display:root.style.display,visibility:root.style.visibility,opacity:root.style.opacity};
  root.style.display='flex';root.style.visibility='hidden';root.style.opacity='0';
  const cr=card.getBoundingClientRect(),w=Math.max(1,cr.width),h=Math.max(1,cr.height),fullH=Math.max(h,card.scrollHeight);
- const c=vr.menuCanvas,x=c.getContext('2d'),scale=c.width/w;
- c.height=Math.ceil(fullH*scale);x.clearRect(0,0,c.width,c.height);x.save();x.scale(scale,scale);
+ const c=document.createElement('canvas');c.width=vr.menuCanvas.width;c.height=Math.ceil(fullH*(c.width/w));vr.menuBaseCanvas=c;const x=c.getContext('2d'),scale=c.width/w;
+ x.clearRect(0,0,c.width,c.height);x.save();x.scale(scale,scale);
  const drawBox=(el)=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el),xx=r.left-cr.left,yy=r.top-cr.top+card.scrollTop;
   if(r.width<=0||r.height<=0||cs.display==='none'||cs.visibility==='hidden')return;
   let fill=cs.backgroundColor;if(el===card)fill='rgba(12,17,21,.98)';
@@ -638,13 +638,13 @@ function vrMenuBuild(){
   const index=vr.menuItems.findIndex(it=>it.el===el);if(index<0)return;
   vr.menuRects.push({x:r.left-cr.left,y:r.top-cr.top+card.scrollTop,w:r.width,h:r.height,action:index});
  });
- x.restore();vr.menuBase=x.getImageData(0,0,c.width,c.height);vr.menuScroll=card.scrollTop;vr.menuFullH=fullH;vr.menuW=w;vr.menuH=h;vr.menuTex.needsUpdate=true;vr.menuReady=true;
+ x.restore();vr.menuScroll=card.scrollTop;vr.menuFullH=fullH;vr.menuW=w;vr.menuH=h;vr.menuTex.needsUpdate=true;vr.menuReady=true;
  root.style.display=old.display;root.style.visibility=old.visibility;root.style.opacity=old.opacity;
  vrMenuDraw();
 }
 function vrMenuDraw(){
- const c=vr.menuCanvas,x=c.getContext('2d');if(vr.menuBase)x.putImageData(vr.menuBase,0,0);else{x.clearRect(0,0,c.width,c.height);x.fillStyle='#080b0e';x.fillRect(0,0,c.width,c.height)}
- const scale=c.width/(vr.menuW||560),viewH=(vr.menuH||900)*scale,offset=(vr.menuScroll||0)*scale;
+ const c=vr.menuCanvas,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.fillStyle='#080b0e';x.fillRect(0,0,c.width,c.height);
+ const scale=c.width/(vr.menuW||560),viewH=(vr.menuH||900)*scale,offset=(vr.menuScroll||0)*scale;if(vr.menuBaseCanvas)x.drawImage(vr.menuBaseCanvas,0,offset,c.width,viewH,0,0,c.width,c.height);
  x.save();x.beginPath();x.rect(0,0,c.width,c.height);x.clip();
  if(vr.menuHover>=0){const r=vr.menuRects.find(q=>q.action===vr.menuHover);if(r){x.strokeStyle='#64d9ff';x.lineWidth=4;x.strokeRect(r.x*scale,(r.y-(vr.menuScroll||0))*scale,r.w*scale,r.h*scale)}}
  x.restore();vr.menuTex.needsUpdate=true;
