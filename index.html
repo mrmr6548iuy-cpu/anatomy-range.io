@@ -704,8 +704,13 @@ function vrMenuTick(P){
     const uv=hits[0].uv,px=uv.x*vr.menuCanvas.width,py=(1-uv.y)*vr.menuCanvas.height;
     const closeHit=px>=vr.menuCanvas.width-82&&px<=vr.menuCanvas.width&&py>=0&&py<=72;
     pick=closeHit?-2:vr.menuRects.findIndex(r=>px>=r.x*(vr.menuCanvas.width/vr.menuW)&&px<=(r.x+r.w)*(vr.menuCanvas.width/vr.menuW)&&py>=(r.y-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW)&&py<=(r.y+r.h-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW));
-    vr.menuPointer.position.copy(hits[0].point).addScaledVector(dir,-.025);
-   }else{vr.menuPointer.position.copy(origin).addScaledVector(dir,.14);}
+   }
+   // Keep the cursor physically attached to the FRONT of the right controller/hand.
+   // It is not moved to the menu surface when the ray hits, so it cannot appear
+   // stuck behind the panel. Depth testing is disabled on the cursor material.
+   if(vr.menuPointer.parent!==rightNode)rightNode.add(vr.menuPointer);
+   vr.menuPointer.position.set(0,0,-.16);
+   vr.menuPointer.quaternion.identity();
    vr.menuPointer.visible=true;
    if(pick!==vr.menuHover){vr.menuHover=pick;vrMenuDraw()}
    const selectDown=!!(right&&(right.trig||right.pinch));
