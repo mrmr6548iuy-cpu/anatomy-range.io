@@ -317,6 +317,7 @@ const ND=2600,dc=new T.InstancedMesh(new T.CircleGeometry(1,9).rotateX(-Math.PI/
 for(let i=0;i<ND;i++){D2.scale.setScalar(0);D2.updateMatrix();dc.setMatrixAt(i,D2.matrix);dc.setColorAt(i,cc.set(0))}scene.add(dc);
 function part(x,y,z,vx,vy,vz,l,s,c,g,k){const i=pi=(pi+1)%NP,p=pd[i];Object.assign(p,{a:1,x,y,z,vx,vy,vz,l,l0:l,s,g,k,c});pm.setColorAt(i,cc.set(c));pm.instanceColor.needsUpdate=true}
 function combatBurst(p,n,strength=1){const axis=(n&&n.lengthSq()>.001?n.clone().normalize():Y.clone());const count=Math.min(26,10+Math.floor(strength*5));for(let i=0;i<count;i++){const v=axis.clone().multiplyScalar(rr(1.2,4.2)*strength).add(V(rr(-2.8,2.8),rr(.2,3.8),rr(-2.8,2.8)));const col=[0x713238,0x393b40,0x87504a,0x77736d,0x4c5156][i%5];part(p.x,p.y,p.z,v.x,v.y,v.z,rr(1.1,2.1),rr(.025,.075),col,-9.8,1)}if(strength>2.1)dec(p.x,p.z,rr(.07,.15),0x383236);cShakeV+=Math.min(8,strength*2.4);cRollV+=rr(-1,1)*Math.min(.08,strength*.025);if(strength>=2.4)hitstop=Math.max(hitstop,.04)}
+function surfaceImpact(p,d,ty,strength=1){if(!damageFxOn)return;const n=Math.min(12,4+Math.ceil(strength*2)),axis=d&&d.lengthSq()>.001?d.clone().normalize():Y.clone();for(let i=0;i<n;i++){const spark=ty==='b'&&i<n*.55,col=spark?[0xb8a77e,0xd5c6a2,0x8d969b][i%3]:[0x747d82,0x9a8d78,0x4d555a][i%3],v=axis.clone().multiplyScalar(rr(.8,2.8)*strength).add(V(rr(-1.8,1.8),rr(.2,2.1),rr(-1.8,1.8)));part(p.x,p.y,p.z,v.x,v.y,v.z,rr(.18,.48),spark?rr(.009,.017):rr(.014,.027),col,-7,spark?2:1)}}
 function dec(x,z,s,c){D2.position.set(x,.005+R()*.004,z);D2.rotation.set(0,R()*6,0);D2.scale.set(s,1,s*rr(.6,1));D2.updateMatrix();dc.setMatrixAt(di,D2.matrix);dc.setColorAt(di,cc.set(c));di=(di+1)%ND;dc.instanceMatrix.needsUpdate=dc.instanceColor.needsUpdate=true}
 const BL=[0x7a0c12,0x9c1118,0x5d080d,0xb5161e];
 function bleed(p,d,n,sp,c){if(!damageFxOn)return;for(let i=0;i<Math.min(n,12);i++)part(p.x,p.y,p.z,d.x*sp*rr(.3,1.2)+rr(-1,1),d.y*sp*rr(.3,1.2)+rr(0,2.2),d.z*sp*rr(.3,1.2)+rr(-1,1),rr(1,2.4),rr(.012,.025),[0x8f101b,0xb51b28,0x6f0710][i%3],-5,0)}
@@ -533,7 +534,7 @@ function gibHead(e){const s=e.seg[0];if(s.gone)return;s.gone=true;gore(e.pts[0].
 function hurt(e,si,pt,d,D,ty,imp,tt){
  const s=e.seg[si],[,ia,ib]=SD[si];if(s.gone)return;
  if(imp){const impulse=imp*.03;e.pts[ia].p.addScaledVector(d,impulse);e.pts[ib].p.addScaledVector(d,impulse);const neighbors=[];for(const c of e.cons){if(c.i===ia||c.i===ib)neighbors.push(c.i===ia?c.j:c.i)}for(const ni of new Set(neighbors)){if(ni!==ia&&ni!==ib&&e.pts[ni])e.pts[ni].p.addScaledVector(d,impulse*.22)}}
- e.ld=d;e.stun=Math.max(e.stun,imp>=1.5||D>=60?.8+imp*.4:.2);if(imp>=.45||D>=18)combatBurst(pt,d,Math.min(3,D/38));
+ e.ld=d;e.stun=Math.max(e.stun,imp>=1.5||D>=60?.8+imp*.4:.2);if(imp>=.45||D>=18){const impactStrength=Math.min(3,D/38);combatBurst(pt,d,impactStrength);surfaceImpact(pt,d,ty,impactStrength)}
  if(e.type!=='rag'&&e.alive){e.mem=9;e.last=[pl.p.x,pl.p.z];if(ty!=='f')e.fear+=.35}
  const pen=ty!=='u'&&(s.open||D>=22);
  s.hp-=D*(si===0?.7:1)*(ty==='x'?1.3:ty==='u'?.55:1);if(ty==='b')sfx('flesh',pt,Math.min(1.2,.5+D/80));else if(ty==='x')sfx('slash',pt);else if(ty==='u')sfx('thud',pt,1);
