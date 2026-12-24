@@ -624,12 +624,12 @@ function vrMenuDraw(){
  x.fillStyle='#090d10';x.fillRect(0,0,W,c.height);
  const bg=x.createLinearGradient(0,0,W,c.height);bg.addColorStop(0,'rgba(26,34,39,.99)');bg.addColorStop(1,'rgba(9,13,16,.99)');x.fillStyle=bg;x.fillRect(0,0,W,c.height);
  x.strokeStyle='rgba(190,210,220,.45)';x.lineWidth=3;x.strokeRect(8,8,W-16,c.height-16);
- x.fillStyle='#f2f0eb';x.font='bold 48px Arial';x.fillText('Anatomy Range',34,68);
- x.fillStyle='#a0aab0';x.font='21px Arial';x.fillText('A sandbox with layered bodies: skin, bone, organs, blood pressure.',34,105);
- x.fillStyle='#c1cbd1';x.font='16px Arial';
- const intro='WASD move · Shift run · Space jump · Mouse aim · R reload · Z rack slide · K heal · P free camera · Tab edit mode · VR: trigger fires, grip or pinch handles magazines.';
- const words=intro.split(' ');let line='',yy=145;for(const w of words){const test=line?line+' '+w:w;if(x.measureText(test).width>W-68){x.fillText(line,34,yy);line=w;yy+=23}else line=test}if(line)x.fillText(line,34,yy);
- yy+=32;vr.menuRects=[];const items=vr.menuItems||[],cols=2,gap=12,pad=30,bw=(W-pad*2-gap)/cols,bh=58;
+ const card=$('#menu .card'),heading=card&&card.querySelector('h1');
+ x.fillStyle='#f2f0eb';x.font='bold 48px Arial';x.fillText(heading?heading.innerText.trim():'Anatomy Range',34,68);
+ let yy=108;x.fillStyle='#a0aab0';x.font='17px Arial';
+ const wrap=(value,font,color)=>{x.font=font;x.fillStyle=color;let line='';for(const word of String(value||'').split(/\\s+/)){const test=line?line+' '+word:word;if(x.measureText(test).width>W-68&&line){x.fillText(line,34,yy);line=word;yy+=22}else line=test}if(line){x.fillText(line,34,yy);yy+=25}};
+ if(card)card.querySelectorAll('p').forEach(p=>wrap(p.innerText,'17px Arial','#a0aab0'));
+ yy+=8;vr.menuRects=[];const items=vr.menuItems||[],cols=2,gap=12,pad=30,bw=(W-pad*2-gap)/cols,bh=58;
  items.forEach((it,i)=>{const col=i%cols,row=Math.floor(i/cols),xx=pad+col*(bw+gap),y=yy+row*(bh+10),checked=it.type==='checkbox'&&it.el.checked;
   x.fillStyle=i===vr.menuHover?'#315d78':'#202d37';x.fillRect(xx,y,bw,bh);x.strokeStyle='#6d8798';x.lineWidth=2;x.strokeRect(xx,y,bw,bh);
   x.fillStyle='#fff';x.font='bold 19px Arial';let label=it.label;if(label.length>31)label=label.slice(0,29)+'…';x.fillText((it.type==='checkbox'?(checked?'☑ ':'☐ '):'')+label,xx+13,y+36);
