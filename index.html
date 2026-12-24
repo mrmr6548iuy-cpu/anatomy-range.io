@@ -697,23 +697,33 @@ function vrMenuTick(P){
  }
   {
    const rightNode=right&&right.node||vr.ctl[1];
-   const origin=rightNode.getWorldPosition(V()),dir=V(0,0,-1).applyQuaternion(rightNode.getWorldQuaternion(new T.Quaternion())).normalize();
-   vr.menuGroup.updateMatrixWorld(true);
-   vr.menuRay.set(origin,dir);const hits=vr.menuRay.intersectObject(vr.menuPanel,false);let pick=-1;
-   if(hits.length){
-    const uv=hits[0].uv,px=uv.x*vr.menuCanvas.width,py=(1-uv.y)*vr.menuCanvas.height;
-    const closeHit=px>=vr.menuCanvas.width-82&&px<=vr.menuCanvas.width&&py>=0&&py<=72;
-    const rect=vr.menuRects.find(r=>px>=r.x*(vr.menuCanvas.width/vr.menuW)&&px<=(r.x+r.w)*(vr.menuCanvas.width/vr.menuW)&&py>=(r.y-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW)&&py<=(r.y+r.h-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW));
-    // Store the actual menu-item action, not the rectangle's array index.
-    pick=closeHit?-2:(rect?rect.action:-1);
-   }
-   // Keep the cursor physically attached to the FRONT of the right controller/hand.
-   // It is not moved to the menu surface when the ray hits, so it cannot appear
-   // stuck behind the panel. Depth testing is disabled on the cursor material.
+   // The visible sphere is the actual physical pointer. Its center is
+   // transformed into the menu panel's local space; it must touch the panel
+   // over a real control before a trigger press can activate anything.
    if(vr.menuPointer.parent!==rightNode)rightNode.add(vr.menuPointer);
    vr.menuPointer.position.set(0,0,-.16);
    vr.menuPointer.quaternion.identity();
    vr.menuPointer.visible=true;
+   vr.menuGroup.updateMatrixWorld(true);
+   vr.menuPointer.updateMatrixWorld(true);
+   const sphereWorld=vr.menuPointer.getWorldPosition(V());
+   const sphereLocal=vr.menuPanel.worldToLocal(sphereWorld.clone());
+   const sphereRadius=.038;
+   const panelTouch=Math.abs(sphereLocal.z-.002)<=sphereRadius+.008;
+   const px=(sphereLocal.x/.52+.5)*(vr.menuW||560);
+   const py=(.5-sphereLocal.y/.845)*(vr.menuH||900)+(vr.menuScroll||0);
+   const radiusX=sphereRadius/.52*(vr.menuW||560);
+   const radiusY=sphereRadius/.845*(vr.menuH||900);
+   const closeHit=panelTouch&&px>=vr.menuW-76-radiusX&&px<=vr.menuW+radiusX&&py>=8-radiusY&&py<=66+radiusY;
+   let pick=-1;
+   if(panelTouch){
+    const rect=vr.menuRects.find(r=>{
+     const dx=Math.max(r.x-px,0,px-(r.x+r.w));
+     const dy=Math.max(r.y-py,0,py-(r.y+r.h));
+     return dx<=radiusX&&dy<=radiusY;
+    });
+    pick=closeHit?-2:(rect?rect.action:-1);
+   }
    if(pick!==vr.menuHover){vr.menuHover=pick;vrMenuDraw()}
    const selectDown=!!(right&&(right.trig||right.pinch));
    if(selectDown&&!vr.menuClick&&pick===-2)vrMenuSetOpen(false);else if(selectDown&&!vr.menuClick&&pick>=0)vrMenuAction(pick);
