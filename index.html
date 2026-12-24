@@ -602,35 +602,52 @@ function vrHaptic(a,ms){try{const s=vr.src[vr.gi];s&&s.gamepad&&s.gamepad.haptic
 function pouchPos(){const y=pl.yaw,Rt=V(Math.cos(y),0,-Math.sin(y)),F=V(-Math.sin(y),0,-Math.cos(y));return cam.getWorldPosition(V()).addScaledVector(Rt,-.25).addScaledVector(F,.05).add(V(0,-.55,0))}
 function vrMenuBuild(){
  const root=$('#menu'),card=$('#menu .card');vr.menuItems=[];vr.menuRects=[];
- if(!card)return;
- const prev={display:root.style.display,visibility:root.style.visibility,opacity:root.style.opacity};
- root.style.display='flex';root.style.visibility='visible';root.style.opacity='0';
- const w=card.clientWidth,h=card.clientHeight,fullH=card.scrollHeight;
- const originals=[...card.querySelectorAll('*')],clone=card.cloneNode(true),clones=[...clone.querySelectorAll('*')];
- const copyStyle=(src,dst)=>{const cs=getComputedStyle(src);let css='';for(let i=0;i<cs.length;i++){const k=cs[i];css+=k+':'+cs.getPropertyValue(k)+';'}dst.setAttribute('style',css);};
- copyStyle(card,clone);originals.forEach((el,i)=>{const dst=clones[i];if(dst){copyStyle(el,dst);if(el instanceof HTMLInputElement){dst.checked=el.checked;dst.value=el.value;}if(el instanceof HTMLSelectElement)dst.selectedIndex=el.selectedIndex;if(el instanceof HTMLTextAreaElement)dst.textContent=el.value;}});
- clone.style.margin='0';clone.style.width=w+'px';clone.style.maxHeight='none';clone.style.height=fullH+'px';clone.style.overflow='visible';clone.style.boxSizing='border-box';
+ if(!root||!card||!vr.menuCanvas)return;
+ const old={display:root.style.display,visibility:root.style.visibility,opacity:root.style.opacity};
+ root.style.display='flex';root.style.visibility='hidden';root.style.opacity='0';
+ const cr=card.getBoundingClientRect(),w=Math.max(1,cr.width),h=Math.max(1,cr.height),fullH=Math.max(h,card.scrollHeight);
+ const c=vr.menuCanvas,x=c.getContext('2d'),scale=c.width/w;
+ c.height=Math.ceil(fullH*scale);x.clearRect(0,0,c.width,c.height);x.save();x.scale(scale,scale);
+ const drawBox=(el)=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el),xx=r.left-cr.left,yy=r.top-cr.top+card.scrollTop;
+  if(r.width<=0||r.height<=0||cs.display==='none'||cs.visibility==='hidden')return;
+  let fill=cs.backgroundColor;if(el===card)fill='rgba(12,17,21,.98)';
+  if(el.tagName==='BUTTON')fill=el.id==='go'?'#d21e2b':el.id==='vrb'?'#1d3a4a':'#273239';
+  if(fill&&fill!=='rgba(0, 0, 0, 0)'&&fill!=='transparent'){x.fillStyle=fill;x.fillRect(xx,yy,r.width,r.height)}
+  if(cs.borderTopWidth!=='0px'){x.strokeStyle=cs.borderTopColor||'#53616a';x.lineWidth=Math.max(1,parseFloat(cs.borderTopWidth)||1);x.strokeRect(xx,yy,r.width,r.height)}
+  if(el.tagName==='INPUT'){
+   x.fillStyle='#101519';x.fillRect(xx,yy,r.width,r.height);x.strokeStyle='#b7c4cb';x.strokeRect(xx,yy,r.width,r.height);
+   if(el.type==='checkbox'&&el.checked){x.strokeStyle='#65d9ff';x.lineWidth=3;x.beginPath();x.moveTo(xx+3,yy+r.height*.52);x.lineTo(xx+r.width*.42,yy+r.height-4);x.lineTo(xx+r.width-3,yy+3);x.stroke()}
+  }
+  if(el.tagName==='BUTTON'||el.tagName==='INPUT'||el.tagName==='SELECT')vr.menuItems.push({el,label:(el.innerText||el.value||el.id||'').replace(/\\s+/g,' ').trim(),type:el.type||el.tagName.toLowerCase()});
+ };
+ drawBox(card);
+ const walk=(el)=>{for(const child of el.children){drawBox(child);walk(child)}};
+ walk(card);
+ const textWalk=(el)=>{
+  for(const node of el.childNodes){
+   if(node.nodeType===Node.TEXT_NODE&&node.nodeValue.trim()){
+    const txt=node.nodeValue,cs=getComputedStyle(el),font=cs.font||(' '+cs.fontSize+' '+cs.fontFamily),color=cs.color||'#f2f0eb';
+    x.font=font;x.fillStyle=color;x.textBaseline='alphabetic';
+    for(let j=0;j<txt.length;j++){if(!txt[j].trim())continue;const rg=document.createRange();rg.setStart(node,j);rg.setEnd(node,j+1);const rr=rg.getBoundingClientRect();if(rr.width&&rr.height){const px=rr.left-cr.left,py=rr.top-cr.top+card.scrollTop+rr.height*.78;x.fillText(txt[j],px,py)}}
+   }else if(node.nodeType===Node.ELEMENT_NODE)textWalk(node);
+  }
+ };
+ textWalk(card);
  const controls=[...card.querySelectorAll('button,input,select')];
- controls.forEach(el=>{
-  const r=el.getBoundingClientRect(),cr=card.getBoundingClientRect();
-  if(!r.width||!r.height||getComputedStyle(el).display==='none')return;
-  const type=el.type||el.tagName.toLowerCase(),label=el.tagName==='BUTTON'?el.innerText.trim():(el.type==='checkbox'?(el.closest('label')?.innerText||el.id):el.placeholder||el.id||'');
-  vr.menuItems.push({el,label:label.replace(/\\s+/g,' ').trim(),type});
-  vr.menuRects.push({x:r.left-cr.left+card.scrollLeft,y:r.top-cr.top+card.scrollTop,w:r.width,h:r.height,action:vr.menuItems.length-1});
+ controls.forEach(el=>{const r=el.getBoundingClientRect();if(!r.width||!r.height||getComputedStyle(el).display==='none')return;
+  const index=vr.menuItems.findIndex(it=>it.el===el);if(index<0)return;
+  vr.menuRects.push({x:r.left-cr.left,y:r.top-cr.top+card.scrollTop,w:r.width,h:r.height,action:index});
  });
- root.style.display=prev.display;root.style.visibility=prev.visibility;root.style.opacity=prev.opacity;
- const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+fullH+'" viewBox="0 0 '+w+' '+fullH+'"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">'+new XMLSerializer().serializeToString(clone)+'</div></foreignObject></svg>';
- const blob=new Blob([svg],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),img=new Image();
- img.onload=()=>{vr.menuSource=img;vr.menuSourceUrl=url;vrMenuDraw();};img.onerror=()=>{URL.revokeObjectURL(url);vr.menuSource=null;vrMenuDraw()};
- img.src=url;vr.menuScroll=card.scrollTop;vr.menuFullH=fullH;vr.menuW=w;vr.menuH=h;
+ x.restore();vr.menuScroll=card.scrollTop;vr.menuFullH=fullH;vr.menuW=w;vr.menuH=h;vr.menuTex.needsUpdate=true;vr.menuReady=true;
+ root.style.display=old.display;root.style.visibility=old.visibility;root.style.opacity=old.opacity;
+ vrMenuDraw();
 }
 function vrMenuDraw(){
  const c=vr.menuCanvas,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.fillStyle='#080b0e';x.fillRect(0,0,c.width,c.height);
- const card=$('#menu .card'),scale=c.width/(vr.menuW||560),viewH=(vr.menuH||900)*scale,offset=(vr.menuScroll||0)*scale;
- if(vr.menuSource)x.drawImage(vr.menuSource,0,offset,vr.menuW*scale,viewH,0,0,c.width,c.height);
- else{x.fillStyle='#fff';x.font='bold 42px Arial';x.fillText('Anatomy Range',28,62);x.font='22px Arial';x.fillText('Loading menu…',28,110)}
- vr.menuRects.forEach((r,i)=>{if(i===vr.menuHover){x.strokeStyle='#64d9ff';x.lineWidth=4;x.strokeRect(r.x*scale,(r.y-(vr.menuScroll||0))*scale,r.w*scale,r.h*scale)}});
- vr.menuTex.needsUpdate=true;
+ const scale=c.width/(vr.menuW||560),viewH=(vr.menuH||900)*scale,offset=(vr.menuScroll||0)*scale;
+ x.save();x.beginPath();x.rect(0,0,c.width,c.height);x.clip();
+ if(vr.menuHover>=0){const r=vr.menuRects.find(q=>q.action===vr.menuHover);if(r){x.strokeStyle='#64d9ff';x.lineWidth=4;x.strokeRect(r.x*scale,(r.y-(vr.menuScroll||0))*scale,r.w*scale,r.h*scale)}}
+ x.restore();vr.menuTex.needsUpdate=true;
 }
 function vrMenuAction(i){
  const item=vr.menuItems&&vr.menuItems[i];if(!item||!item.el)return;const el=item.el;
@@ -641,16 +658,15 @@ function vrMenuAction(i){
  if(el.id==='vrb'&&vr.menuOpen)vrMenuSetOpen(false);
 }
 function vrMenuSetOpen(open){
- vr.menuOpen=!!open;vr.menuGroup.visible=vr.menuOpen;vr.menuPointer.visible=vr.menuOpen;
+ vr.menuOpen=!!open;if(vr.menuGroup)vr.menuGroup.visible=vr.menuOpen;if(vr.menuPointer)vr.menuPointer.visible=vr.menuOpen;
  if(vr.menuOpen){
-  gamePaused=pauseAllowed();
-  vr.menuGunWasVisible=gun.visible;gun.visible=false;
-  if(vr.hud)vr.hud.visible=false;
-  vr.menuHover=-1;const card=$('#menu .card');if(card)card.scrollTop=0;if(!vr.menuSource)vrMenuBuild();
+  gamePaused=pauseAllowed();vr.menuGunWasVisible=true;gun.visible=false;
+  if(vr.hud)vr.hud.visible=false;vr.menuHover=-1;
+  const card=$('#menu .card');if(card)card.scrollTop=0;
+  vr.menuScroll=0;if(!vr.menuReady)vrMenuBuild();vrMenuDraw();
  }else{
   gamePaused=false;gun.visible=vr.menuGunWasVisible!==false;
-  if(vr.hud)vr.hud.visible=true;
-  vr.menuClick=false;vr.menuHover=-1;
+  if(vr.hud)vr.hud.visible=true;vr.menuClick=false;vr.menuHover=-1;
  }
 }
 function vrMenuTick(P){
@@ -660,13 +676,13 @@ function vrMenuTick(P){
  if(menuDown&&!vr.menuBtn)vrMenuSetOpen(!vr.menuOpen)
  vr.menuBtn=menuDown;
  if(!vr.menuOpen)return false;
- if(left&&left.node){vr.menuGroup.position.copy(left.node.localToWorld(V(.30,.12,-.20)));vr.menuGroup.quaternion.copy(left.node.getWorldQuaternion(new T.Quaternion()))}
+ if(left&&left.node){vr.menuGroup.position.copy(left.node.localToWorld(V(.22,.10,-.22)));vr.menuGroup.quaternion.copy(left.node.getWorldQuaternion(new T.Quaternion()))}
  const scrollPad=left&&left.sy||0;if(Math.abs(scrollPad)>.35){const card=$('#menu .card'),next=Math.max(0,Math.min((vr.menuFullH||0)-(vr.menuH||0),vr.menuScroll+scrollPad*18));if(Math.abs(next-vr.menuScroll)>2){vr.menuScroll=next;if(card)card.scrollTop=next;vrMenuDraw()}}
  if(right&&right.node){
   const origin=right.node.getWorldPosition(V()),dir=V(0,0,-1).applyQuaternion(right.node.getWorldQuaternion(new T.Quaternion())).normalize();
   vr.menuRay.set(origin,dir);const hits=vr.menuRay.intersectObject(vr.menuPanel,false);let pick=-1;
-  if(hits.length){const uv=hits[0].uv,px=uv.x*vr.menuCanvas.width,py=(1-uv.y)*vr.menuCanvas.height;pick=vr.menuRects.findIndex(r=>px>=r.x*(vr.menuCanvas.width/vr.menuW)&&px<=(r.x+r.w)*(vr.menuCanvas.width/vr.menuW)&&py>=(r.y-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW)&&py<=(r.y+r.h-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW));vr.menuPointer.position.copy(hits[0].point)}
-  else vr.menuPointer.position.copy(origin).addScaledVector(dir,.28).add(V(0,.07,0));
+  if(hits.length){const uv=hits[0].uv,px=uv.x*vr.menuCanvas.width,py=(1-uv.y)*vr.menuCanvas.height;pick=vr.menuRects.findIndex(r=>px>=r.x*(vr.menuCanvas.width/vr.menuW)&&px<=(r.x+r.w)*(vr.menuCanvas.width/vr.menuW)&&py>=(r.y-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW)&&py<=(r.y+r.h-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW));vr.menuPointer.position.copy(hits[0].point).addScaledVector(dir,.012)}
+  else vr.menuPointer.position.copy(origin).addScaledVector(dir,.32);
   if(pick!==vr.menuHover){vr.menuHover=pick;vrMenuDraw()}
   if((right.trig||right.pinch)&&!vr.menuClick&&pick>=0)vrMenuAction(pick);
   vr.menuClick=!!(right.trig||right.pinch);
@@ -674,7 +690,7 @@ function vrMenuTick(P){
  return true;
 }
 function vrInit(){for(let i=0;i<2;i++){vr.ctl[i]=ren.xr.getController(i);vr.grp[i]=ren.xr.getControllerGrip(i);vr.hnd[i]=ren.xr.getHand(i);rig.add(vr.ctl[i],vr.grp[i],vr.hnd[i])}
- vr.menuCanvas=document.createElement('canvas');vr.menuCanvas.width=768;vr.menuCanvas.height=1248;vr.menuTex=new T.CanvasTexture(vr.menuCanvas);vr.menuPanel=new T.Mesh(new T.PlaneGeometry(.52,.845),new T.MeshBasicMaterial({map:vr.menuTex,transparent:true,side:T.DoubleSide,depthTest:false}));vr.menuGroup=new T.Group();vr.menuGroup.add(vr.menuPanel);vr.menuGroup.visible=false;scene.add(vr.menuGroup);vr.menuPointer=new T.Mesh(new T.SphereGeometry(.018,16,12),new T.MeshBasicMaterial({color:0x55d8ff,emissive:0x155577,depthTest:false}));vr.menuPointer.visible=false;scene.add(vr.menuPointer);vr.menuRay=new T.Raycaster();vr.menuHover=-1;vr.menuClick=false;vr.menuBtn=false;vr.menuOpen=false;vrMenuBuild();
+ vr.menuCanvas=document.createElement('canvas');vr.menuCanvas.width=768;vr.menuCanvas.height=1248;vr.menuTex=new T.CanvasTexture(vr.menuCanvas);vr.menuPanel=new T.Mesh(new T.PlaneGeometry(.52,.845),new T.MeshBasicMaterial({map:vr.menuTex,transparent:true,side:T.DoubleSide,depthTest:false}));vr.menuGroup=new T.Group();vr.menuGroup.add(vr.menuPanel);vr.menuGroup.visible=false;scene.add(vr.menuGroup);vr.menuPointer=new T.Mesh(new T.SphereGeometry(.025,20,16),new T.MeshBasicMaterial({color:0x55d8ff,emissive:0x155577,depthTest:false}));vr.menuPointer.visible=false;scene.add(vr.menuPointer);vr.menuRay=new T.Raycaster();vr.menuHover=-1;vr.menuClick=false;vr.menuBtn=false;vr.menuOpen=false;vrMenuBuild();
  vr.pm=new T.Mesh(new T.BoxGeometry(.14,.16,.07),new T.MeshStandardMaterial({color:0x2a2f2a,roughness:.9}));vr.pm.visible=false;scene.add(vr.pm);vr.hmM=new T.Mesh(new T.BoxGeometry(.03,.11,.05),new T.MeshStandardMaterial({color:0x1c1e20,metalness:.7,roughness:.4}));vr.hmM.visible=false;scene.add(vr.hmM);
  ren.xr.addEventListener('sessionstart',()=>{xrOn=true;ren.shadowMap.enabled=false;sun.castShadow=false;locked=true;$('#menu').style.display='none';rig.position.set(pl.p.x,0,pl.p.z);rig.rotation.set(0,0,0);sel(cur)});
  ren.xr.addEventListener('sessionend',()=>{vr.menuOpen=false;gamePaused=false;if(vr.menuGroup)vr.menuGroup.visible=false;if(vr.menuPointer)vr.menuPointer.visible=false;gun.visible=true;if(vr.hud)vr.hud.visible=true;if(vr.menuSourceUrl)URL.revokeObjectURL(vr.menuSourceUrl);vr.menuSource=null;xrOn=false;ren.shadowMap.enabled=true;sun.castShadow=true;locked=false;$('#menu').style.display='flex';rig.position.set(0,0,0);rig.rotation.set(0,0,0);pl.p.y=1.7;vr.pm.visible=vr.hmM.visible=false;vr.hold='';sel(cur)});
@@ -689,7 +705,7 @@ function vrTick(dt){const ss=ren.xr.getSession();if(!ss)return;scene.updateMatri
   return o});
  let gi=P.findIndex(o=>o.on&&o.side===(vr.lf?'left':'right'));if(gi<0)gi=P.findIndex(o=>o.on);if(gi<0)return;
  const oi=1-gi,G=P[gi],O=P[oi],dz=v=>Math.abs(v)<.15?0:v;vr.gi=gi;
- if(vrMenuTick(P))return;
+ if(vrMenuTick(P)){gun.visible=false;return;}
  const leftPad=P.find(o=>o.on&&o.side==='left');vr.sprint=!!(leftPad&&leftPad.st);const rightPad=P.find(o=>o.on&&o.side==='right'),rightGrip=!!(rightPad&&rightPad.grip);if(rightGrip&&!vr.rg)sel(cur+1);vr.rg=rightGrip;
  vr.f=O.on?dz(-O.sy):0;vr.s=O.on?dz(O.sx):0;
  const tx=dz(G.sx);if(Math.abs(tx)>.7&&!vr.sn){vr.sn=1;cam.getWorldPosition(_v);rig.rotation.y-=Math.sign(tx)*Math.PI/6;rig.updateMatrixWorld(true);rig.position.add(_v.sub(cam.getWorldPosition(V())))}else if(Math.abs(tx)<.3)vr.sn=0;
