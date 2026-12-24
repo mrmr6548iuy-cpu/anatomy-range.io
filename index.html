@@ -703,7 +703,9 @@ function vrMenuTick(P){
    if(hits.length){
     const uv=hits[0].uv,px=uv.x*vr.menuCanvas.width,py=(1-uv.y)*vr.menuCanvas.height;
     const closeHit=px>=vr.menuCanvas.width-82&&px<=vr.menuCanvas.width&&py>=0&&py<=72;
-    pick=closeHit?-2:vr.menuRects.findIndex(r=>px>=r.x*(vr.menuCanvas.width/vr.menuW)&&px<=(r.x+r.w)*(vr.menuCanvas.width/vr.menuW)&&py>=(r.y-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW)&&py<=(r.y+r.h-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW));
+    const rect=vr.menuRects.find(r=>px>=r.x*(vr.menuCanvas.width/vr.menuW)&&px<=(r.x+r.w)*(vr.menuCanvas.width/vr.menuW)&&py>=(r.y-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW)&&py<=(r.y+r.h-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW));
+    // Store the actual menu-item action, not the rectangle's array index.
+    pick=closeHit?-2:(rect?rect.action:-1);
    }
    // Keep the cursor physically attached to the FRONT of the right controller/hand.
    // It is not moved to the menu surface when the ray hits, so it cannot appear
