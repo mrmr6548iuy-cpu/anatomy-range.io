@@ -646,7 +646,7 @@ function vrMenuSetOpen(open){
   gamePaused=pauseAllowed();
   vr.menuGunWasVisible=gun.visible;gun.visible=false;
   if(vr.hud)vr.hud.visible=false;
-  vr.menuHover=-1;const card=$('#menu .card');if(card)card.scrollTop=0;vrMenuBuild();
+  vr.menuHover=-1;const card=$('#menu .card');if(card)card.scrollTop=0;if(!vr.menuSource)vrMenuBuild();
  }else{
   gamePaused=false;gun.visible=vr.menuGunWasVisible!==false;
   if(vr.hud)vr.hud.visible=true;
@@ -660,7 +660,7 @@ function vrMenuTick(P){
  if(menuDown&&!vr.menuBtn)vrMenuSetOpen(!vr.menuOpen)
  vr.menuBtn=menuDown;
  if(!vr.menuOpen)return false;
- if(left&&left.node){vr.menuGroup.position.copy(left.node.localToWorld(V(.34,.12,-.34)));vr.menuGroup.quaternion.copy(left.node.getWorldQuaternion(new T.Quaternion()));vr.menuGroup.rotateY(Math.PI)}
+ if(left&&left.node){vr.menuGroup.position.copy(left.node.localToWorld(V(.30,.12,-.20)));vr.menuGroup.quaternion.copy(left.node.getWorldQuaternion(new T.Quaternion()))}
  const scrollPad=left&&left.sy||0;if(Math.abs(scrollPad)>.35){const card=$('#menu .card'),next=Math.max(0,Math.min((vr.menuFullH||0)-(vr.menuH||0),vr.menuScroll+scrollPad*18));if(Math.abs(next-vr.menuScroll)>2){vr.menuScroll=next;if(card)card.scrollTop=next;vrMenuDraw()}}
  if(right&&right.node){
   const origin=right.node.getWorldPosition(V()),dir=V(0,0,-1).applyQuaternion(right.node.getWorldQuaternion(new T.Quaternion())).normalize();
@@ -674,7 +674,7 @@ function vrMenuTick(P){
  return true;
 }
 function vrInit(){for(let i=0;i<2;i++){vr.ctl[i]=ren.xr.getController(i);vr.grp[i]=ren.xr.getControllerGrip(i);vr.hnd[i]=ren.xr.getHand(i);rig.add(vr.ctl[i],vr.grp[i],vr.hnd[i])}
- vr.menuCanvas=document.createElement('canvas');vr.menuCanvas.width=768;vr.menuCanvas.height=1248;vr.menuTex=new T.CanvasTexture(vr.menuCanvas);vr.menuPanel=new T.Mesh(new T.PlaneGeometry(.52,.845),new T.MeshBasicMaterial({map:vr.menuTex,transparent:true,side:T.DoubleSide,depthTest:false}));vr.menuGroup=new T.Group();vr.menuGroup.add(vr.menuPanel);vr.menuGroup.visible=false;scene.add(vr.menuGroup);vr.menuPointer=new T.Mesh(new T.SphereGeometry(.018,16,12),new T.MeshBasicMaterial({color:0x55d8ff,emissive:0x155577,depthTest:false}));vr.menuPointer.visible=false;scene.add(vr.menuPointer);vr.menuRay=new T.Raycaster();vr.menuHover=-1;vr.menuClick=false;vr.menuBtn=false;vr.menuOpen=false;
+ vr.menuCanvas=document.createElement('canvas');vr.menuCanvas.width=768;vr.menuCanvas.height=1248;vr.menuTex=new T.CanvasTexture(vr.menuCanvas);vr.menuPanel=new T.Mesh(new T.PlaneGeometry(.52,.845),new T.MeshBasicMaterial({map:vr.menuTex,transparent:true,side:T.DoubleSide,depthTest:false}));vr.menuGroup=new T.Group();vr.menuGroup.add(vr.menuPanel);vr.menuGroup.visible=false;scene.add(vr.menuGroup);vr.menuPointer=new T.Mesh(new T.SphereGeometry(.018,16,12),new T.MeshBasicMaterial({color:0x55d8ff,emissive:0x155577,depthTest:false}));vr.menuPointer.visible=false;scene.add(vr.menuPointer);vr.menuRay=new T.Raycaster();vr.menuHover=-1;vr.menuClick=false;vr.menuBtn=false;vr.menuOpen=false;vrMenuBuild();
  vr.pm=new T.Mesh(new T.BoxGeometry(.14,.16,.07),new T.MeshStandardMaterial({color:0x2a2f2a,roughness:.9}));vr.pm.visible=false;scene.add(vr.pm);vr.hmM=new T.Mesh(new T.BoxGeometry(.03,.11,.05),new T.MeshStandardMaterial({color:0x1c1e20,metalness:.7,roughness:.4}));vr.hmM.visible=false;scene.add(vr.hmM);
  ren.xr.addEventListener('sessionstart',()=>{xrOn=true;ren.shadowMap.enabled=false;sun.castShadow=false;locked=true;$('#menu').style.display='none';rig.position.set(pl.p.x,0,pl.p.z);rig.rotation.set(0,0,0);sel(cur)});
  ren.xr.addEventListener('sessionend',()=>{vr.menuOpen=false;gamePaused=false;if(vr.menuGroup)vr.menuGroup.visible=false;if(vr.menuPointer)vr.menuPointer.visible=false;gun.visible=true;if(vr.hud)vr.hud.visible=true;if(vr.menuSourceUrl)URL.revokeObjectURL(vr.menuSourceUrl);vr.menuSource=null;xrOn=false;ren.shadowMap.enabled=true;sun.castShadow=true;locked=false;$('#menu').style.display='flex';rig.position.set(0,0,0);rig.rotation.set(0,0,0);pl.p.y=1.7;vr.pm.visible=vr.hmM.visible=false;vr.hold='';sel(cur)});
@@ -745,7 +745,7 @@ else{const o=new T.Mesh(new T.TorusGeometry(.05,.012,8,20),gl);o.position.z=-.3;
 g.userData.arm=[b(.02,-.14,.3,.075,.085,.45,bodyMat(0x3b4a3a,1),.15),b(0,-.06,.08,.07,.07,.12,bodyMat(0xc68a62,0))];
 const fs=new T.Sprite(new T.SpriteMaterial({map:flT,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));fs.position.set(0,0,-mz-.06);fs.scale.setScalar(.45);fs.visible=false;g.add(fs);Object.assign(g.userData,{mz,fs});return g}
 const bar=$('#bar');W.forEach((w,i)=>{const s=document.createElement('span');s.textContent=(i<9?i+1:i==9?0:'')+' '+w.n;s.onclick=()=>sel(i);bar.appendChild(s)});
-function sel(i){cur=(i+W.length)%W.length;if(cur>=15)lastP=cur;else lastW=cur;[...bar.children].forEach((s,j)=>s.classList.toggle('on',j==cur));if(gun&&gun.parent)gun.parent.remove(gun);gun=mkGun(cur);if(gun.userData.arm)gun.userData.arm.forEach(m=>m.visible=!xrOn);cam.add(gun);rel=0;dropd=0;cyc=0;adsOn=false;grab=null;vr.hold=''}
+function sel(i){cur=(i+W.length)%W.length;if(cur>=15)lastP=cur;else lastW=cur;[...bar.children].forEach((s,j)=>s.classList.toggle('on',j==cur));if(gun&&gun.parent)gun.parent.remove(gun);gun=mkGun(cur);if(gun.userData.arm)gun.userData.arm.forEach(m=>m.visible=!xrOn);cam.add(gun);if(xrOn&&vr.menuOpen)gun.visible=false;rel=0;dropd=0;cyc=0;adsOn=false;grab=null;vr.hold=''}
 sel(0);
 function hitP(d){if(pl.dead>0||fcam||inf||cin)return;pl.hp-=d;pl.flash=1;if(pl.hp<=0){pl.dead=3}}
 function fire(){const w=W[cur],A=ammo[cur],S=ST[cur];if(cd>0||rel>0)return;if(cur===6&&spin<.55)return;if(S?(!S.ch||S.need):(A&&A.m<=0)){sfx('empty');cd=.3;return}cd=w.r;if(S)cycle();else if(A)A.m--;const o=AIM.p.clone(),fw=AIM.d.clone();
