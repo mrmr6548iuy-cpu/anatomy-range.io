@@ -647,7 +647,11 @@ function vrMenuDraw(){
  const scale=c.width/(vr.menuW||560),viewH=(vr.menuH||900)*scale,offset=(vr.menuScroll||0)*scale;if(vr.menuBaseCanvas)x.drawImage(vr.menuBaseCanvas,0,offset,c.width,viewH,0,0,c.width,c.height);
  x.save();x.beginPath();x.rect(0,0,c.width,c.height);x.clip();
  if(vr.menuHover>=0){const r=vr.menuRects.find(q=>q.action===vr.menuHover);if(r){x.strokeStyle='#64d9ff';x.lineWidth=4;x.strokeRect(r.x*scale,(r.y-(vr.menuScroll||0))*scale,r.w*scale,r.h*scale)}}
- x.restore();vr.menuTex.needsUpdate=true;
+ x.restore();
+ // Always-visible close control in the panel's upper-right corner.
+ x.fillStyle='#8f2630';x.fillRect(c.width-76,8,66,58);
+ x.strokeStyle='#ffffff';x.lineWidth=7;x.lineCap='round';x.beginPath();x.moveTo(c.width-58,22);x.lineTo(c.width-28,52);x.moveTo(c.width-28,22);x.lineTo(c.width-58,52);x.stroke();
+ vr.menuTex.needsUpdate=true;
 }
 function vrMenuAction(i){
  const item=vr.menuItems&&vr.menuItems[i];if(!item||!item.el)return;const el=item.el;
@@ -696,12 +700,13 @@ function vrMenuTick(P){
   vr.menuRay.set(origin,dir);const hits=vr.menuRay.intersectObject(vr.menuPanel,false);let pick=-1;
   if(hits.length){
    const uv=hits[0].uv,px=uv.x*vr.menuCanvas.width,py=(1-uv.y)*vr.menuCanvas.height;
-   pick=vr.menuRects.findIndex(r=>px>=r.x*(vr.menuCanvas.width/vr.menuW)&&px<=(r.x+r.w)*(vr.menuCanvas.width/vr.menuW)&&py>=(r.y-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW)&&py<=(r.y+r.h-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW));
+   const closeHit=px>=vr.menuCanvas.width-82&&px<=vr.menuCanvas.width&&py>=0&&py<=72;
+    pick=closeHit?-2:vr.menuRects.findIndex(r=>px>=r.x*(vr.menuCanvas.width/vr.menuW)&&px<=(r.x+r.w)*(vr.menuCanvas.width/vr.menuW)&&py>=(r.y-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW)&&py<=(r.y+r.h-vr.menuScroll)*(vr.menuCanvas.width/vr.menuW));
    vr.menuPointer.position.copy(hits[0].point).addScaledVector(dir,.018);
   }else vr.menuPointer.position.copy(origin).addScaledVector(dir,.4);
   vr.menuPointer.visible=true;
   if(pick!==vr.menuHover){vr.menuHover=pick;vrMenuDraw()}
-  if((right.trig||right.pinch)&&!vr.menuClick&&pick>=0)vrMenuAction(pick);
+  if((right.trig||right.pinch)&&!vr.menuClick&&pick===-2)vrMenuSetOpen(false);else if((right.trig||right.pinch)&&!vr.menuClick&&pick>=0)vrMenuAction(pick);
   vr.menuClick=!!(right.trig||right.pinch);
  }else{vr.menuPointer.visible=false}
  return true;
