@@ -638,12 +638,12 @@ function vrMenuBuild(){
   const index=vr.menuItems.findIndex(it=>it.el===el);if(index<0)return;
   vr.menuRects.push({x:r.left-cr.left,y:r.top-cr.top+card.scrollTop,w:r.width,h:r.height,action:index});
  });
- x.restore();vr.menuScroll=card.scrollTop;vr.menuFullH=fullH;vr.menuW=w;vr.menuH=h;vr.menuTex.needsUpdate=true;vr.menuReady=true;
+ x.restore();vr.menuBase=x.getImageData(0,0,c.width,c.height);vr.menuScroll=card.scrollTop;vr.menuFullH=fullH;vr.menuW=w;vr.menuH=h;vr.menuTex.needsUpdate=true;vr.menuReady=true;
  root.style.display=old.display;root.style.visibility=old.visibility;root.style.opacity=old.opacity;
  vrMenuDraw();
 }
 function vrMenuDraw(){
- const c=vr.menuCanvas,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.fillStyle='#080b0e';x.fillRect(0,0,c.width,c.height);
+ const c=vr.menuCanvas,x=c.getContext('2d');if(vr.menuBase)x.putImageData(vr.menuBase,0,0);else{x.clearRect(0,0,c.width,c.height);x.fillStyle='#080b0e';x.fillRect(0,0,c.width,c.height)}
  const scale=c.width/(vr.menuW||560),viewH=(vr.menuH||900)*scale,offset=(vr.menuScroll||0)*scale;
  x.save();x.beginPath();x.rect(0,0,c.width,c.height);x.clip();
  if(vr.menuHover>=0){const r=vr.menuRects.find(q=>q.action===vr.menuHover);if(r){x.strokeStyle='#64d9ff';x.lineWidth=4;x.strokeRect(r.x*scale,(r.y-(vr.menuScroll||0))*scale,r.w*scale,r.h*scale)}}
