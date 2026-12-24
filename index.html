@@ -676,15 +676,16 @@ function vrMenuTick(P){
  if(menuDown&&!vr.menuBtn)vrMenuSetOpen(!vr.menuOpen);
  vr.menuBtn=menuDown;
  if(!vr.menuOpen)return false;
- // World-space UI panel anchored beside the left controller.
- // It follows the hand, with its face kept toward the player.
- if(left&&left.node&&vr.menuGroup){
-  const lp=left.node.getWorldPosition(V());
-  const cq=cam.getWorldQuaternion(new T.Quaternion());
-  const rightVec=V(1,0,0).applyQuaternion(cq),upVec=V(0,1,0).applyQuaternion(cq),forwardVec=V(0,0,-1).applyQuaternion(cq);
-  vr.menuGroup.position.copy(lp).addScaledVector(rightVec,.30).addScaledVector(upVec,.12).addScaledVector(forwardVec,.06);
-  vr.menuGroup.quaternion.copy(cq);
- }
+  // Parent the panel directly to the LEFT controller, at the hand's
+  // right edge. This is a hand-mounted physical panel, not a floating HUD.
+  if(left&&left.node&&vr.menuGroup){
+   if(vr.menuGroup.parent!==left.node)left.node.add(vr.menuGroup);
+   vr.menuGroup.position.set(.18,.12,-.08);
+   const handWorldQ=left.node.getWorldQuaternion(new T.Quaternion());
+   const cameraWorldQ=cam.getWorldQuaternion(new T.Quaternion());
+   vr.menuGroup.quaternion.copy(handWorldQ.invert().multiply(cameraWorldQ));
+   vr.menuGroup.updateMatrixWorld(true);
+  }
  const scrollPad=left&&left.sy||0;
  if(Math.abs(scrollPad)>.35){
   const card=$('#menu .card'),next=Math.max(0,Math.min((vr.menuFullH||0)-(vr.menuH||0),vr.menuScroll+scrollPad*18));
