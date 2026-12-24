@@ -601,8 +601,10 @@ function reload(){const A=ammo[cur],S=ST[cur];if(!A||rel>0||(S?A.m>=A.mx&&S.ch&&
 function vrHaptic(a,ms){try{const s=vr.src[vr.gi];s&&s.gamepad&&s.gamepad.hapticActuators&&s.gamepad.hapticActuators[0].pulse(a,ms)}catch(e){}}
 function pouchPos(){const y=pl.yaw,Rt=V(Math.cos(y),0,-Math.sin(y)),F=V(-Math.sin(y),0,-Math.cos(y));return cam.getWorldPosition(V()).addScaledVector(Rt,-.25).addScaledVector(F,.05).add(V(0,-.55,0))}
 function vrMenuBuild(){
- const card=$('#menu .card');vr.menuItems=[];
+ const root=$('#menu'),card=$('#menu .card');vr.menuItems=[];
  if(!card)return;
+ const previousDisplay=root.style.display,previousVisibility=root.style.visibility;
+ root.style.display='flex';root.style.visibility='hidden';
  const controls=[...card.querySelectorAll('button,input,select')].filter(el=>{
   const st=getComputedStyle(el),r=el.getBoundingClientRect();
   return st.display!=='none'&&st.visibility!=='hidden'&&r.width>0&&r.height>0&&!el.disabled;
@@ -615,6 +617,7 @@ function vrMenuBuild(){
   else label=el.placeholder||el.getAttribute('aria-label')||el.id||'Input';
   if(label)vr.menuItems.push({el,label:label.replace(/\s+/g,' ').trim(),type:el.type||el.tagName.toLowerCase()});
  });
+ root.style.display=previousDisplay;root.style.visibility=previousVisibility;
 }
 function vrMenuDraw(){
  const c=vr.menuCanvas,x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const W=c.width;
