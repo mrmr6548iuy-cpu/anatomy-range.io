@@ -2278,6 +2278,7 @@ function arNukeTick(dt){
  /* Hidden beacon has no visible label, so no label animation is needed. */
 }
 window.arNukeTick=arNukeTick;
+try{vrMenuBuild()}catch(e){console.warn('VR startup menu preload failed:',e)}
 
 })();
 </script>
